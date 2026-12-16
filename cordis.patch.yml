@@ -1,13 +1,13 @@
-# @weibaohui/dsh-file-share bundle patch: contributes the plugin row into the
+# @novocube/dsh-file-share bundle patch: contributes the plugin row into the
 # host composition when this package is installed via `dsh plugin add`.
 #
 # The plugin is HOST-PLANE: it reads host services (sessions, webServer) to
 # (a) resolve each request's session workspace (ctx.sessions.get().header.cwd),
-# (b) serve same-origin file-management routes under /dsh-file-share/api
+# (b) serve same-origin file-management routes under /api/dsh-file-share
 # (list/download/download-zip/upload/mkdir/rename/delete, path-bound to the
 # workspace) for its conversation.view「文件」tab client. It must land in the host composition
 # (this insert), never inside an agent preset.
 
 - insert:
     - id: dsh-file-share
-      name: '@weibaohui/dsh-file-share'
+      name: '@novocube/dsh-file-share'
