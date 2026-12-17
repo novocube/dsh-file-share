@@ -1,13 +1,13 @@
 'use strict'
 
 /**
- * @weibaohui/dsh-file-share — Host half (v2: 会话工作区文件管理)
+ * @novocube/dsh-file-share — Host half (v2: 会话工作区文件管理)
  *
  * 文件管理挂到「会话工作区」上：
  *  - 每个请求带 sessionId；宿主用 ctx.sessions.get(sessionId).header.cwd 解析该会话的
  *    工作区（会话须在本实例的活跃会话存储中——文件 tab 正属于该会话，天然满足），
  *    所有文件操作以该工作区为根（越界由 share-core 双重边界拒绝）；
- *  - 同源路由 /dsh-file-share/api/*（status/list/download/upload/mkdir/rename/delete）
+ *  - 同源路由 /api/dsh-file-share/*（status/list/download/upload/mkdir/rename/delete）
  *    给客户端 conversation.view「文件」tab 用；
  *  - 无独立端口服务器、无 token/限流/settings——只服务本机 dsh Web GUI。
  *
@@ -21,8 +21,8 @@ const path = require('node:path')
 const core = require('./share-core')
 
 const name = 'dsh-file-share'
-const inject = ['webServer', 'sessions', 'connection']
-const API_PREFIX = '/dsh-file-share/api'
+const inject = ['webServer', 'sessions']
+const API_PREFIX = '/api/dsh-file-share'
 
 function sendJson(res, status, payload) {
   const body = JSON.stringify(payload)
@@ -84,22 +84,21 @@ module.exports = {
 
     if (webServer && typeof webServer.register === 'function') {
       ctx.effect(() => {
-        webServer.register({
+        return webServer.register({
+          auth: 'required',
           kind: 'prefix',
           path: API_PREFIX,
           handler: async (req, res) => {
-            // 与其它 host 路由一致的信任栅栏：connection 服务的 Host/Origin 检查
-            // 加浏览器认证，防止本机任意网页跨站调用。
-            const rejection = ctx.connection.requestRejection(req)
-            if (rejection !== undefined) {
-              res.writeHead(rejection)
-              res.end()
+            // rc.2 在路由分发前统一鉴权。此接口仅供同源页面使用。
+            const site = req.headers['sec-fetch-site']
+            if (site && site !== 'same-origin' && site !== 'none') {
+              sendJson(res, 403, { ok: false, error: '禁止跨站请求' })
               return
             }
             try {
               const url = new URL(req.url || '/', 'http://dsh.local')
               const p = url.pathname
-              if (!p.startsWith(API_PREFIX)) { sendJson(res, 404, { ok: false, error: 'not found' }); return }
+              if (p !== API_PREFIX && !p.startsWith(API_PREFIX + '/')) { sendJson(res, 404, { ok: false, error: 'not found' }); return }
               const rest = p.slice(API_PREFIX.length)
               const sessionId = url.searchParams.get('sessionId')
 

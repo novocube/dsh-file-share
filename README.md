@@ -1,7 +1,7 @@
-# @weibaohui/dsh-file-share
+# @novocube/dsh-file-share
 
 [![DSH plugin](https://img.shields.io/badge/dsh-plugin-green)](https://github.com/topics/dsh-plugin)
-[![npm version](https://img.shields.io/npm/v/@weibaohui/dsh-file-share)](https://www.npmjs.com/package/@weibaohui/dsh-file-share)
+内部版本基于 [weibaohui/dsh-file-share](https://github.com/weibaohui/dsh-file-share) 修改。安装前请移除旧包，并将 @novocube 配置为使用 https://npm-registry.novocube.internal/ 。
 
 **会话工作区文件管理插件**：在对话区顶部加一个「文件」tab，点开即可浏览、预览并管理**当前会话工作区**下的所有文件。
 
@@ -21,7 +21,7 @@
 ## 安装
 
 ```bash
-dsh plugin --profile web add @weibaohui/dsh-file-share -w
+dsh plugin --profile web add @novocube/dsh-file-share -w
 ```
 
 装完重启 `dsh web` 即生效。
@@ -46,6 +46,7 @@ dsh plugin --profile web add @weibaohui/dsh-file-share -w
 
 | 插件版本 | 适配 dsh 版本 | 备注 |
 |---------|--------------|------|
-| 0.3.2 | 0.1.7-rc.2 | 当前版本，已在 @deepseek-ai/dsh@0.1.7-rc.2 下验证运行 |
+| 0.4.0 | 0.3.0-rc.2 | 使用 Web 服务统一鉴权，支持热卸载 |
+| 0.3.2 | 0.1.7-rc.2 | 已在 @deepseek-ai/dsh@0.1.7-rc.2 下验证运行 |
 
 > **发版约定**：每次发布新版本时，请在上表追加一行，记录该插件版本实际验证所用的 `@deepseek-ai/dsh` 版本。`package.json` 的 `engines.dsh` 声明最低支持版本；本表记录实际验证版本，二者配合使用。

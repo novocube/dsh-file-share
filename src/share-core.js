@@ -1,7 +1,7 @@
 'use strict'
 
 /**
- * @weibaohui/dsh-file-share — share-core
+ * @novocube/dsh-file-share — share-core
  *
  * 与宿主（cordis/dsh）无关的「目录共享」核心：
  *  - 一个 root 目录（绝对路径）作为共享根；
@@ -11,7 +11,7 @@
  *
  * 同一份核心被两个面复用（见 src/index.js）：
  *  1. 独立共享服务器（端口上，走 token 门禁 + 限流，HTML 页给手机/其他电脑浏览器用）；
- *  2. 宿主同源路由 /dsh-file-share/api（不重复门禁，给 dsh Web 客户端 UI 用）。
+ *  2. 宿主同源路由 /api/dsh-file-share（不重复门禁，给 dsh Web 客户端 UI 用）。
  */
 
 const fs = require('node:fs')
@@ -20,7 +20,7 @@ const http = require('node:http')
 const crypto = require('node:crypto')
 const zlib = require('node:zlib')
 
-const VERSION = '0.1.0'
+const VERSION = require('../package.json').version
 const MAX_LIST_ENTRIES = 5000
 const MAX_ZIP_ENTRIES = 4000
 const MAX_ZIP_UNCOMPRESSED = 128 * 1024 * 1024
@@ -612,11 +612,11 @@ refresh()
  * 统一路由分发（不校验 token；由调用方决定是否先过门禁）。
  * 同一个 url 对象被两个入口复用：
  *  - LAN 独立端口：handleRequest() 解析 + 限流 + token 门禁后调用；
- *  - 宿主同源 /dsh-file-share/api：把 req.url 的前缀剥掉后直接调用（无重复门禁）。
+ *  - 宿主同源 /api/dsh-file-share：把 req.url 的前缀剥掉后直接调用（无重复门禁）。
  * opts: { root, readOnly, hideSensitive, port, host, publicUrl, maxBytes, serverRunning }
  */
 async function routeShare(req, res, url, opts) {
-  applyCors(res)
+  if (opts.enforceToken) applyCors(res)
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return }
   const p = url.pathname.replace(/\/+$/, '') || '/'
   try {

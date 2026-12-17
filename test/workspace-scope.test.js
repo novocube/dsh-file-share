@@ -1,8 +1,5 @@
 'use strict'
 
-// 模拟宿主 v2 的「每请求按 sessionId 解析工作区根 → routeShare」形态：
-// 验证文件操作被各自的会话工作区根隔离、越界被拒。
-
 const { test, before, after } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -10,7 +7,9 @@ const os = require('node:os')
 const path = require('node:path')
 const http = require('node:http')
 
-const core = require('../src/share-core')
+const plugin = require('../src')
+let dispose
+let disposed = false
 
 let rootA
 let rootB
@@ -22,29 +21,33 @@ before(async () => {
   rootB = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-fs-b-'))
   fs.writeFileSync(path.join(rootA, 'only-a.txt'), 'A')
   fs.writeFileSync(path.join(rootB, 'only-b.txt'), 'B')
-  const roots = { a: rootA, b: rootB }
-  // 与宿主一致：前缀剥掉后拼回 /api，再以解析出的工作区为 root 调 routeShare
-  server = http.createServer((req, res) => {
-    const url = new URL(req.url || '/', 'http://x.local')
-    const m = /^\/workspace-api(.*)$/.exec(url.pathname)
-    if (!m) { res.writeHead(404); res.end('not found'); return }
-    const sid = url.searchParams.get('sessionId')
-    const root = roots[sid]
-    if (!root) { res.writeHead(404, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '会话不存在' })); return }
-    const inner = new URL('/api' + m[1] + (url.search || ''), 'http://x.local')
-    core.routeShare(req, res, inner, { root, enforceToken: false, token: null, readOnly: false, hideSensitive: true }).catch(() => {})
+  const roots = new Map([['a', rootA], ['b', rootB]])
+  plugin.apply({
+    sessions: { get: id => roots.has(id) ? { header: { cwd: roots.get(id) } } : undefined },
+    effect: setup => { dispose = setup() },
+    webServer: {
+      register(route) {
+        assert.equal(route.auth, 'required')
+        assert.equal(route.kind, 'prefix')
+        assert.equal(route.path, '/api/dsh-file-share')
+        server = http.createServer(route.handler)
+        return () => { disposed = true }
+      },
+    },
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   port = server.address().port
 })
 
 after(() => {
+  dispose()
+  assert.ok(disposed)
   try { server && server.close() } catch {}
   try { fs.rmSync(rootA, { recursive: true, force: true }) } catch {}
   try { fs.rmSync(rootB, { recursive: true, force: true }) } catch {}
 })
 
-const base = () => `http://127.0.0.1:${port}/workspace-api`
+const base = () => `http://127.0.0.1:${port}/api/dsh-file-share`
 
 test('每个会话只看到自己的工作区：列表隔离 + 上传落到对应根', async () => {
   const la = await (await fetch(`${base()}/list?sessionId=a`)).json()
@@ -72,4 +75,21 @@ test('无效 sessionId → 404 语义', async () => {
   assert.equal(r.status, 404)
   const body = await r.json()
   assert.equal(body.ok, false)
+})
+
+test('宿主 API 不开放跨域访问，拒绝跨站写入', async () => {
+  const r = await fetch(`${base()}/list?sessionId=a`)
+  assert.equal(r.headers.get('access-control-allow-origin'), null)
+  const status = await new Promise((resolve, reject) => {
+    const request = http.request(`${base()}/mkdir?sessionId=a&path=bad`, {
+      method: 'POST', headers: { 'sec-fetch-site': 'cross-site' },
+    }, response => {
+      response.resume()
+      resolve(response.statusCode)
+    })
+    request.on('error', reject)
+    request.end()
+  })
+  assert.equal(status, 403)
+  assert.equal(fs.existsSync(path.join(rootA, 'bad')), false)
 })

@@ -2,7 +2,7 @@
  * Regenerate with: npm run build:client
  */
 window.__ModuleLoader__.load({
-  id: "@weibaohui/dsh-file-share",
+  id: "@novocube/dsh-file-share",
   factory: (require) => {
     var module = { exports: {} }
     var exports = module.exports
@@ -11,23 +11,23 @@ window.__ModuleLoader__.load({
     'use strict'
 
     /**
-     * @weibaohui/dsh-file-share — Client half (v2: 会话工作区文件管理 tab)
+     * @novocube/dsh-file-share — Client half (v2: 会话工作区文件管理 tab)
      *
      * 在对话区顶部 tab（conversation.view）注册「文件」：
      *  点开显示当前会话工作区的目录树，就地管理——
      *  上传（到当前目录）/ 下载 / 新建文件夹 / 改名 / 删除 / 搜索过滤 / 树形展开；
      *  文件行「@」把 @绝对路径 注入 composer，让 agent 直接处理该文件。
      *
-     * 数据通道：宿主同源路由 /dsh-file-share/api（带 sessionId，服务端以会话工作区为根）。
+     * 数据通道：宿主同源路由 /api/dsh-file-share（带 sessionId，服务端以会话工作区为根）。
      */
 
-    // API 基址随页面走：子路径反代（如 https://host/app/dsh/）下，绝对路径 /dsh-file-share/api
+    // API 基址随页面走：子路径反代（如 https://host/app/dsh/）下，绝对路径 /api/dsh-file-share
     // 会打到站点根而 404。与宿主官方客户端一致，用 document.baseURI 推导（dsh-sync#14 同款）。
     const API = (() => {
       try {
         const base = (typeof document !== 'undefined' && document.baseURI) || (typeof location !== 'undefined' ? location.href : '/')
-        return new URL('dsh-file-share/api', new URL('.', base)).pathname.replace(/\/+$/, '')
-      } catch { return '/dsh-file-share/api' }
+        return new URL('api/dsh-file-share', new URL('.', base)).pathname.replace(/\/+$/, '')
+      } catch { return '/api/dsh-file-share' }
     })()
 
     const styles = {
@@ -494,7 +494,7 @@ window.__ModuleLoader__.load({
     }
 
     module.exports = {
-      name: '@weibaohui/dsh-file-share',
+      name: '@novocube/dsh-file-share',
       inject: ['slots'],
 
       apply(ctx) {
@@ -509,7 +509,7 @@ window.__ModuleLoader__.load({
 
         if (typeof slots.inject === 'function') {
           slots.inject('conversation.view', () => slots.register(
-            { name: 'conversation.view', id: '@weibaohui/dsh-file-share', order: 27, label: () => '文件' },
+            { name: 'conversation.view', id: '@novocube/dsh-file-share', order: 27, label: () => '文件' },
             (props) => React.createElement(FileManagerTab, props),
           ))
         }
